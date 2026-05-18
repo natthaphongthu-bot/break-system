@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toilet Break System - Philco Food Processing</title>
+    <style>
+        :root {
+            --primary: #1a5276; 
+            --secondary: #5499c7;
+            --danger: #e74c3c;
+            --success: #27ae60;
+            --light-bg: #f4f7f6;
+            --emergency-red: #ff0000;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--light-bg); margin: 0; padding: 10px 20px; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 15px 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); position: relative; }
+        
+        .company-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--primary); padding-bottom: 8px; margin-bottom: 10px; }
+        .company-info h1 { margin: 0; color: var(--primary); font-size: 22px; text-transform: uppercase; line-height: 1.1; }
+        .company-info p { margin: 2px 0 0; color: #666; font-weight: bold; letter-spacing: 1px; font-size: 12px; }
+        .company-info h2 { margin: 2px 0 0; color: var(--secondary); font-size: 14px; font-weight: bold; }
+        
+        .dashboard-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        
+        .right-menu-clock-zone {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .panel-extra-large-light {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: #555555; 
+            border: 5px solid #fff;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+            transition: background-color 0.05s, box-shadow 0.05s;
+            flex-shrink: 0;
+        }
+        .light-success { background: #2ecc71 !important; box-shadow: 0 0 35px #2ecc71 !important; }
+        .light-failed { background: #e74c3c !important; box-shadow: 0 0 35px #e74c3c !important; animation: flash-intense-xl 0.1s infinite alternate; }
+        
+        @keyframes flash-intense-xl {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        .clock-box { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: flex-end; 
+            gap: 2px; 
+            line-height: 1;
+        }
+        #liveClock { font-size: 2.5rem; font-weight: bold; color: var(--primary); margin: 0; }
+        #liveDate { font-size: 1rem; font-weight: bold; color: #555; margin: 0; }
+
+        .limit-box { background: #ebf5fb; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--secondary); text-align: right; font-size: 0.9rem; }
+        .limit-box input { padding: 6px; font-size: 0.9rem; }
+        
+        .control-panel { margin-bottom: 15px; }
+        .control-panel input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 1rem; outline: none; box-sizing: border-box; width: 100%; }
+        .control-panel input:focus { border-color: var(--secondary); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 5px; table-layout: auto; }
+        th { background: var(--primary); color: white; padding: 12px; text-align: left; font-size: 0.9rem; }
+        td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.95rem; vertical-align: middle; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+
+        .indicator-light {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #bbb; 
+            display: inline-block;
+            border: 2px solid #777;
+            margin: auto;
+            transition: background-color 0.3s, box-shadow 0.3s;
+        }
+        .light-green {
+            background-color: var(--success);
+            box-shadow: 0 0 10px var(--success);
+            border-color: #1e8449;
+        }
+        .light-red-flash {
+            animation: emergency-red-flash 0.2s infinite alternate;
+            border-color: #7b241c;
+        }
+        @keyframes emergency-red-flash {
+            0% { background-color: var(--emergency-red); box-shadow: 0 0 12px var(--emergency-red); }
+            100% { background-color: #ffffff; box-shadow: 0 0 4px #fff; }
+        }
+
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); }
+        .modal-content { background: white; margin: 2% auto; padding: 25px; width: 95%; border-radius: 12px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .close-x { position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; font-weight: bold; color: #888; }
+        .close-x:hover { color: var(--danger); }
+        
+        .report-table { width: 100%; border: 1px solid #000; border-collapse: collapse; margin-bottom: 20px; }
+        .report-table th { background: #444; color: white; border: 1px solid #000; font-size: 0.75rem; padding: 6px; }
+        .report-table td { border: 1px solid #000; font-size: 0.7rem; padding: 4px 6px; word-break: break-all; vertical-align: middle; }
+        .row-group-header { background-color: #e2e8f0 !important; font-weight: bold; }
+        
+        .dept-report-section { margin-top: 15px; padding: 5px; border-left: 5px solid var(--primary); background: #f8fafc; margin-bottom: 25px; border-radius: 0 6px 6px 0; }
+        .dept-report-title { margin: 0 0 10px 0; font-size: 1.1rem; font-weight: bold; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; padding-left: 5px; }
+
+        .page-break-container { page-break-before: always; margin-top: 30px; border-top: 2px dashed #cbd5e1; padding-top: 20px; }
+        .summary-header-title { font-size: 1.2rem; font-weight: bold; color: #2c3e50; margin-bottom: 15px; text-transform: uppercase; border-bottom: 2px solid #2c3e50; padding-bottom: 5px; }
+
+        #printArea { display: flex; flex-direction: column; min-height: 100%; }
+        #approvalSection { margin-top: auto; padding-top: 60px; display: none; justify-content: space-around; width: 100%; page-break-inside: avoid; }
+
+        .master-form-box { background: #f8fafc; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
+        .master-search-group { display: flex; max-width: 450px; margin: 0 auto 15px auto; gap: 10px; align-items: center; }
+        .master-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 20px; margin-top: 15px; }
+        .full-width { grid-column: span 2; }
+        .master-input-group { display: flex; flex-direction: column; gap: 6px; }
+        .master-input-group label { font-size: 0.85rem; font-weight: bold; color: #334155; }
+        .master-input-group input, .master-input-group select { padding: 10px; border: 2px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; box-sizing: border-box; width: 100%; }
+        .master-input-group input:focus, .master-input-group select:focus { border-color: var(--secondary); }
+        
+        .master-action-buttons { display: flex; justify-content: center; gap: 12px; margin-top: 15px; grid-column: span 2; }
+
+        button { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; text-transform: uppercase; transition: 0.3s; }
+        
+        .btn-set { background: var(--primary); color: white; }
+        .btn-report { background: var(--success); color: white; }
+        
+        .btn-search { background: var(--success); color: white; }
+        .btn-delete { background: var(--danger); color: white; padding: 5px 10px; font-size: 0.8rem; }
+        .btn-report-del { background: var(--danger); color: white; padding: 3px 8px; font-size: 0.7rem; border-radius: 4px; font-weight: bold; }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        @media print {
+            @page { size: portrait; margin: 0.8cm; }
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; font-size: 9px; }
+            
+            .modal { position: absolute; display: block; background: white; overflow: visible; width: 100%; left: 0; top: 0; }
+            .modal-content { border: none; width: 100%; margin: 0; padding: 0; max-height: none; overflow: visible; }
+            
+            .dept-report-section { margin-top: 5px; padding: 0; border-left: 3px solid var(--primary); background: white; margin-bottom: 12px; page-break-inside: avoid; }
+            .dept-report-title { font-size: 0.85rem; margin: 0 0 5px 0; padding-left: 3px; }
+            
+            .report-table { width: 100%; margin-bottom: 10px; table-layout: fixed; }
+            .report-table th { font-size: 0.65rem; padding: 3px 4px; background: #333 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .report-table td { font-size: 0.6rem; padding: 2px 4px; line-height: 1.2; word-break: break-all; }
+            .row-group-header { background-color: #e2e8f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 0.65rem; }
+            
+            .page-break-container { page-break-before: always; margin-top: 0; border-top: none; padding-top: 0; }
+            .summary-header-title { font-size: 0.9rem; margin-bottom: 10px; }
+
+            #approvalSection { display: flex !important; margin-top: auto !important; padding-top: 40px !important; font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container no-print">
+    <div class="company-header">
+        <div class="company-info">
+            <h1>Philco food processing, Inc.</h1>
+            <p>DEPARTMENT: WAREHOUSE EXPORT</p>
+            <h2>TOILET BREAK SYSTEM</h2>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn-set" onclick="openMasterModal()">Set Master</button>
+            <button class="btn-report" onclick="openModal('reportModal')">Report Summary</button>
+        </div>
+    </div>
+
+    <div class="dashboard-meta">
+        <div class="limit-box">
+            <label>Break Limit:</label>
+            <input type="number" id="limitHour" value="0" style="width: 45px;" min="0"> Hr
+            <input type="number" id="limitTime" value="5" style="width: 45px;" min="0" max="59"> Min
+        </div>
+        
+        <div class="right-menu-clock-zone">
+            <div class="panel-extra-large-light" id="visualStatusLight"></div>
+            <div class="clock-box">
+                <div id="liveClock">00:00:00</div>
+                <div id="liveDate">Loading date...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="control-panel">
+        <input type="text" id="scanInput" placeholder="SCAN OR TYPE EMPLOYEE ID (ANY LENGTH)..." autofocus>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 70px; text-align:center;">Alert</th>
+                <th style="min-width: 150px;">Employee ID</th>
+                <th style="min-width: 200px;">Employee Name</th>
+                <th>Section</th>
+                <th style="width: 110px;">Time Out</th>
+                <th style="width: 110px;">Time In</th>
+                <th style="width: 180px;">Timer / Duration</th>
+            </tr>
+        </thead>
+        <tbody id="mainTableBody"></tbody>
+    </table>
+</div>
+
+<div id="masterModal" class="modal">
+    <div class="modal-content">
+        <span class="close-x" onclick="closeModal('masterModal')">&times;</span>
+        <h3>Staff Data Management</h3>
+        
+        <div class="master-form-box">
+            <div class="master-search-group">
+                <input type="text" id="searchMasterId" placeholder="Search ID to edit..." style="padding: 10px; border: 2px solid #cbd5e1; border-radius: 6px; flex-grow: 1; outline: none;">
+                <button onclick="searchMaster()" class="btn-search" style="padding: 10px 20px;">Search</button>
+            </div>
+            
+            <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 15px 0;">
+            
+            <div class="master-form-grid">
+                <div class="master-input-group">
+                    <label>Employee ID / Card ID</label>
+                    <input type="text" id="mId" placeholder="e.g. 10060057">
+                </div>
+                <div class="master-input-group">
+                    <label>Section</label>
+                    <select id="mDept">
+                        <option value="Packing">Packing</option>
+                        <option value="Loading">Loading</option>
+                        <option value="Stock">Stock</option>
+                    </select>
+                </div>
+                <div class="master-input-group">
+                    <label>First Name</label>
+                    <input type="text" id="mFirstName" placeholder="Enter First Name">
+                </div>
+                <div class="master-input-group">
+                    <label>Last Name</label>
+                    <input type="text" id="mLastName" placeholder="Enter Last Name">
+                </div>
+                
+                <div class="master-action-buttons">
+                    <button id="btnSaveMaster" onclick="addMaster()" class="btn-search" style="min-width: 160px;">Save Data</button>
+                    <button id="btnCancelEdit" onclick="resetMasterForm()" style="display:none; background:#64748b; color:#fff; min-width: 100px;">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <div style="max-height: 320px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <table id="masterTable" style="margin-top: 0;">
+                <thead>
+                    <tr>
+                        <th style="padding: 10px;">No.</th>
+                        <th style="padding: 10px;">ID</th>
+                        <th style="padding: 10px;">Name</th>
+                        <th style="padding: 10px;">Dept</th>
+                        <th style="padding: 10px; text-align: center;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="masterListBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="reportModal" class="modal">
+    <div class="modal-content">
+        <span class="close-x" onclick="closeModal('reportModal')">&times;</span>
+        <div class="no-print">
+            <h3>Generate Report</h3>
+            <div style="display:flex; gap:10px; flex-wrap: wrap;">
+                <input type="date" id="repFrom">
+                <input type="date" id="repTo">
+                <select id="repSection">
+                    <option value="All">All Sections</option>
+                    <option value="Packing">Packing</option>
+                    <option value="Loading">Loading</option>
+                    <option value="Stock">Stock</option>
+                </select>
+                <button class="btn-search" onclick="generateReport()">Search</button>
+            </div>
+            <div id="loader" style="display:none; text-align:center; padding:10px;">Loading data...</div>
+        </div>
+        <div id="printArea">
+            <div id="reportHeader" style="text-align:center;">
+                <h2 style="margin:0;">Philco food processing, Inc.</h2>
+                <h3 style="margin:5px 0;">WAREHOUSE BREAK LOG SUMMARY</h3>
+                <p id="reportSubHeader" style="margin:0; font-weight:bold;"></p>
+            </div>
+            
+            <div id="reportContent"></div>
+            
+            <div id="reportSummarySection"></div>
+
+            <div id="approvalSection">
+                <div style="border-top:1px solid #000; width:180px; text-align:center; padding-top:5px;">Supervisor</div>
+                <div style="border-top:1px solid #000; width:180px; text-align:center; padding-top:5px;">Manager</div>
+            </div>
+        </div>
+        <div class="no-print" style="text-align:center; margin-top:20px;">
+            <button id="printBtn" style="display:none; background:var(--success); color:#fff; padding: 10px 30px;" onclick="window.print()">PRINT FULL REPORT (A4)</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Cleared local storage mock arrays to reset state on deployment execution
+    let masters = [];
+    let logs = [];
+    let editIndex = -1;
+    let statusTimeout;
+
+    function playOkVoice() {
+        try {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance('OK');
+                utterance.lang = 'en-US'; 
+                utterance.rate = 1.8;     
+                utterance.pitch = 1.3;    
+                window.speechSynthesis.speak(utterance);
+            }
+        } catch (error) {
+            console.log("Voice blocked by browser policy.");
+        }
+    }
+
+    window.onload = () => {
+        // Clear local storage completely on load to perform a fresh initialization
+        localStorage.removeItem('masters');
+        localStorage.removeItem('logs');
+        
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('repFrom').value = today;
+        document.getElementById('repTo').value = today;
+        renderMainTable();
+    };
+
+    setInterval(() => {
+        const now = new Date();
+        document.getElementById('liveClock').innerText = now.toLocaleTimeString('en-GB');
+        const options = { weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit' };
+        document.getElementById('liveDate').innerText = now.toLocaleDateString('en-GB', options);
+        updateLiveStatus();
+    }, 1000);
+
+    const scanInput = document.getElementById('scanInput');
+    scanInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            handleScan(scanInput.value.trim());
+            scanInput.value = '';
+        }
+    });
+
+    function setVisualStatus(type) {
+        clearTimeout(statusTimeout);
+        const light = document.getElementById('visualStatusLight');
+
+        light.className = "panel-extra-large-light"; 
+
+        if (type === 'success') {
+            light.classList.add('light-success');
+            playOkVoice(); 
+        } else if (type === 'failed') {
+            light.classList.add('light-failed'); 
+        }
+
+        statusTimeout = setTimeout(() => {
+            light.className = "panel-extra-large-light";
+        }, 500); 
+    }
+
+    function handleScan(id) {
+        if (!id) return;
+        const emp = masters.find(m => m.id === id);
+        
+        if (!emp) {
+            setVisualStatus('failed'); 
+            return;
+        }
+
+        let activeLog = logs.find(l => l.id === id && l.timeIn === null);
+        if (!activeLog) {
+            logs.push({
+                id: emp.id, name: emp.name, dept: emp.dept,
+                timeOut: new Date().toISOString(), timeIn: null, duration: null
+            });
+            setVisualStatus('success'); 
+        } else {
+            activeLog.timeIn = new Date().toISOString();
+            activeLog.duration = Math.floor((new Date(activeLog.timeIn) - new Date(activeLog.timeOut)) / 60000);
+            setVisualStatus('success'); 
+        }
+        saveData();
+        renderMainTable();
+    }
+
+    function renderMainTable() {
+        const today = new Date().toDateString();
+        const todayLogs = logs.filter(l => new Date(l.timeOut).toDateString() === today)
+                             .sort((a, b) => new Date(b.timeOut) - new Date(a.timeOut));
+
+        document.getElementById('mainTableBody').innerHTML = todayLogs.map(l => {
+            const outDate = new Date(l.timeOut);
+            return `
+            <tr>
+                <td style="text-align:center;"><div class="indicator-light" id="light-${l.id}-${outDate.getTime()}"></div></td>
+                <td>${l.id}</td>
+                <td>${l.name}</td>
+                <td>${l.dept}</td>
+                <td>${outDate.toLocaleTimeString('en-GB')}</td>
+                <td>${l.timeIn ? new Date(l.timeIn).toLocaleTimeString('en-GB') : '<span style="color:#f39c12;font-weight:bold;">OUT</span>'}</td>
+                <td class="timer-cell" data-start="${l.timeOut}" data-in="${l.timeIn || ''}" id="timer-${l.id}-${outDate.getTime()}">-</td>
+            </tr>
+        `}).join('');
+    }
+
+    function updateLiveStatus() {
+        const h = parseInt(document.getElementById('limitHour').value) || 0;
+        const m = parseInt(document.getElementById('limitTime').value) || 0;
+        const limitMs = (h * 3600000) + (m * 60000);
+        
+        const todayStr = new Date().toDateString();
+        const todayLogs = logs.filter(l => new Date(l.timeOut).toDateString() === todayStr);
+
+        todayLogs.forEach((log) => {
+            const idSuffix = `${log.id}-${new Date(log.timeOut).getTime()}`;
+            const timerCell = document.getElementById(`timer-${idSuffix}`);
+            const light = document.getElementById(`light-${idSuffix}`);
+            if (!timerCell || !light) return;
+
+            if (!log.timeIn) {
+                const startTime = new Date(log.timeOut).getTime();
+                const remaining = limitMs - (Date.now() - startTime);
+
+                if (remaining > 0) {
+                    const s = Math.floor(remaining / 1000);
+                    const hrs = Math.floor(s / 3600);
+                    const mins = Math.floor((s % 3600) / 60);
+                    const secs = s % 60;
+                    
+                    timerCell.innerText = `Remaining: ${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                    timerCell.style.color = "black";
+                    light.className = "indicator-light light-green";
+                } else {
+                    timerCell.innerText = `🚨 TIME EXCEEDED`;
+                    timerCell.style.color = "red";
+                    light.className = "indicator-light light-red-flash";
+                }
+            } else {
+                const dur = Math.floor((new Date(log.timeIn) - new Date(log.timeOut)) / 60000);
+                const limitTotalMins = (h * 60) + m;
+                timerCell.innerText = `${dur} minutes`;
+                timerCell.style.color = dur > limitTotalMins ? "red" : "green";
+                light.className = "indicator-light"; 
+            }
+        });
+    }
+
+    function generateReport() {
+        const from = new Date(document.getElementById('repFrom').value);
+        const to = new Date(document.getElementById('repTo').value).setHours(23,59,59);
+        const section = document.getElementById('repSection').value;
+        const h = parseInt(document.getElementById('limitHour').value) || 0;
+        const m = parseInt(document.getElementById('limitTime').value) || 0;
+        const limitTotalMins = (h * 60) + m;
+
+        document.getElementById('loader').style.display = 'block';
+
+        setTimeout(() => {
+            let filtered = logs.filter(l => {
+                const d = new Date(l.timeOut);
+                return d >= from && d <= to && (section === 'All' || l.dept === section);
+            });
+
+            let deptSummary = {};
+            filtered.forEach(l => {
+                const deptName = l.dept || "Unassigned";
+                if (!deptSummary[deptName]) {
+                    deptSummary[deptName] = {};
+                }
+                if (!deptSummary[deptName][l.id]) {
+                    deptSummary[deptName][l.id] = { id: l.id, name: l.name, dept: deptName, totalLate: 0, totalDuration: 0, items: [] };
+                }
+                let over = l.duration > limitTotalMins ? (l.duration - limitTotalMins) : 0;
+                deptSummary[deptName][l.id].totalLate += over;
+                deptSummary[deptName][l.id].totalDuration += (l.duration || 0);
+                deptSummary[deptName][l.id].items.push(l);
+            });
+
+            let htmlRawLogs = "";
+            let htmlSummarySheet = "";
+            const sortedDepts = Object.keys(deptSummary).sort();
+
+            if (sortedDepts.length === 0) {
+                htmlRawLogs = '<p style="text-align:center">No Data Found</p>';
+                htmlSummarySheet = "";
+            } else {
+                sortedDepts.forEach(dept => {
+                    htmlRawLogs += `<div class="dept-report-section">
+                        <div class="dept-report-title">SECTION: ${dept}</div>
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th>Employee Name & ID</th>
+                                    <th style="width: 75px;">Date</th>
+                                    <th style="width: 65px;">Time Out</th>
+                                    <th style="width: 65px;">Time In</th>
+                                    <th style="width: 65px; text-align:center;">Duration</th>
+                                    <th style="width: 65px; text-align:center;">Over Limit</th>
+                                    <th class="no-print" style="width: 50px; text-align:center;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                    
+                    let sortedEmployees = Object.values(deptSummary[dept]).sort((a, b) => b.totalLate - a.totalLate);
+                    
+                    sortedEmployees.forEach(u => {
+                        htmlRawLogs += `<tr class="row-group-header">
+                            <td colspan="5">${u.name} (ID: ${u.id})</td>
+                            <td style="color:red; text-align:center;">Total Over: ${u.totalLate} min</td>
+                            <td class="no-print"></td>
+                        </tr>`;
+                        
+                        u.items.forEach(i => {
+                            let ov = i.duration > limitTotalMins ? (i.duration - limitTotalMins) : 0;
+                            let timestampId = new Date(i.timeOut).getTime();
+                            htmlRawLogs += `<tr>
+                                <td>- Record</td>
+                                <td>${new Date(i.timeOut).toLocaleDateString('en-GB')}</td>
+                                <td>${new Date(i.timeOut).toLocaleTimeString('en-GB', {hour: '2-digit', minute:'2-digit'})}</td>
+                                <td>${i.timeIn ? new Date(i.timeIn).toLocaleTimeString('en-GB', {hour: '2-digit', minute:'2-digit'}) : 'N/A'}</td>
+                                <td style="text-align:center;">${i.duration||0} min</td>
+                                <td style="color:${ov > 0 ? 'red' : 'black'}; text-align:center;">${ov} min</td>
+                                <td class="no-print" style="text-align:center;">
+                                    <button class="btn-report-del" onclick="deleteReportRow('${i.id}', ${timestampId})">DEL</button>
+                                </td>
+                            </tr>`;
+                        });
+                    });
+                    htmlRawLogs += `</tbody></table></div>`;
+
+                    htmlSummarySheet += `<div class="dept-report-section" style="page-break-inside: avoid;">
+                        <div class="dept-report-title">SUMMARY: ${dept}</div>
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th>Employee ID</th>
+                                    <th>Employee Name</th>
+                                    <th style="width: 120px; text-align:center;">Total Break Time</th>
+                                    <th style="width: 120px; text-align:center;">Total Over Limit</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                    
+                    sortedEmployees.forEach(u => {
+                        htmlSummarySheet += `<tr>
+                            <td><b>${u.id}</b></td>
+                            <td>${u.name}</td>
+                            <td style="text-align:center; font-weight:bold;">${u.totalDuration} min</td>
+                            <td style="text-align:center; color:${u.totalLate > 0 ? 'red' : 'black'}; font-weight:bold;">${u.totalLate} min</td>
+                        </tr>`;
+                    });
+                    htmlSummarySheet += `</tbody></table></div>`;
+                });
+            }
+
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('reportContent').innerHTML = htmlRawLogs;
+            
+            if(sortedDepts.length > 0) {
+                document.getElementById('reportSummarySection').innerHTML = `
+                    <div class="page-break-container">
+                        <div class="summary-header-title">Department Summary Report</div>
+                        ${htmlSummarySheet}
+                    </div>`;
+                document.getElementById('approvalSection').style.display = 'flex';
+            } else {
+                document.getElementById('reportSummarySection').innerHTML = "";
+                document.getElementById('approvalSection').style.display = 'none';
+            }
+
+            document.getElementById('reportHeader').style.display = 'block';
+            document.getElementById('printBtn').style.display = 'inline-block';
+            document.getElementById('reportSubHeader').innerText = `Search Range: ${new Date(from).toLocaleDateString('en-GB')} to ${new Date(to).toLocaleDateString('en-GB')}`;
+        }, 800);
+    }
+
+    function deleteReportRow(empId, timestamp) {
+        const password = prompt("Please enter the security password to delete this break record:");
+        if (password === null) return; 
+        
+        if (password === "philco") {
+            logs = logs.filter(l => !(l.id === empId && new Date(l.timeOut).getTime() === timestamp));
+            saveData();
+            renderMainTable();
+            generateReport(); 
+            alert("Break record item deleted successfully.");
+        } else {
+            alert("Incorrect security password. Action denied.");
+        }
+    }
+
+    function openModal(id) { document.getElementById(id).style.display = 'block'; }
+    function closeModal(id) { 
+        document.getElementById(id).style.display = 'none'; 
+        if(id === 'reportModal') { 
+            document.getElementById('reportHeader').style.display = 'none'; 
+            document.getElementById('reportContent').innerHTML = ''; 
+            document.getElementById('reportSummarySection').innerHTML = ''; 
+        }
+    }
+    function openMasterModal() { renderMasterTable(); openModal('masterModal'); }
+    
+    function renderMasterTable() {
+        document.getElementById('masterListBody').innerHTML = masters.map((m, i) => `
+            <tr>
+                <td style="padding: 10px;">${i+1}</td>
+                <td style="padding: 10px;">${m.id}</td>
+                <td style="padding: 10px;">${m.name}</td>
+                <td style="padding: 10px;">${m.dept}</td>
+                <td style="padding: 10px; text-align: center;"><button class="btn-delete" onclick="deleteMaster(${i})">DELETE</button></td>
+            </tr>
+        `).join('');
+    }
+    
+    function addMaster() {
+        const id = document.getElementById('mId').value.trim();
+        const fName = document.getElementById('mFirstName').value.trim();
+        const lName = document.getElementById('mLastName').value.trim();
+        const name = fName + " " + lName;
+        const dept = document.getElementById('mDept').value;
+        
+        if(id && fName) {
+            if(editIndex === -1) {
+                if(masters.some(m => m.id === id)) return alert('Employee ID already exists!');
+                masters.push({id, name, dept});
+            } else masters[editIndex] = {id, name, dept};
+            saveData(); resetMasterForm(); renderMasterTable();
+        } else alert("Please enter ID and First Name");
+    }
+    
+    function searchMaster() {
+        const sId = document.getElementById('searchMasterId').value.trim();
+        const idx = masters.findIndex(m => m.id === sId);
+        if(idx !== -1) {
+            editIndex = idx;
+            document.getElementById('mId').value = masters[idx].id;
+            let names = masters[idx].name.split(" ");
+            document.getElementById('mFirstName').value = names[0] || "";
+            document.getElementById('mLastName').value = names.slice(1).join(" ") || "";
+            document.getElementById('mDept').value = masters[idx].dept;
+            document.getElementById('btnSaveMaster').innerText = "Update Staff";
+            document.getElementById('btnCancelEdit').style.display = "inline-block";
+        } else alert("Employee Not Found");
+    }
+    
+    function deleteMaster(i) {
+        const password = prompt("Please enter the security password to delete this staff record:");
+        if (password === null) return; 
+        
+        if (password === "philco") {
+            masters.splice(i, 1); 
+            saveData(); 
+            renderMasterTable();
+            alert("Staff record deleted successfully.");
+        } else {
+            alert("Incorrect security password. Authorization denied.");
+        }
+    }
+    
+    function resetMasterForm() { 
+        editIndex = -1; 
+        document.getElementById('mId').value=''; 
+        document.getElementById('mFirstName').value=''; 
+        document.getElementById('mLastName').value=''; 
+        document.getElementById('btnSaveMaster').innerText="Save Data"; 
+        document.getElementById('btnCancelEdit').style.display="none"; 
+    }
+    
+    function saveData() { localStorage.setItem('masters', JSON.stringify(masters)); localStorage.setItem('logs', JSON.stringify(logs)); }
+</script>
+</body>
+</html>
